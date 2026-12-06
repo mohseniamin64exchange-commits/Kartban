@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,13 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
@@ -64,9 +61,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.IranianBankHelper
@@ -100,7 +101,8 @@ fun AddPersonAndCardDialog(
 
     var cardNumber by remember { mutableStateOf("") }
     var accountNumber by remember { mutableStateOf("") }
-    var iban by remember { mutableStateOf("IR") }
+    var ibanDigits by remember { mutableStateOf("") }
+    val iban = "IR$ibanDigits"
     var cardKind by remember { mutableStateOf("customer") } // customer or personal
 
     var cardNotes by remember { mutableStateOf("") }
@@ -137,32 +139,26 @@ fun AddPersonAndCardDialog(
                     .background(MaterialTheme.colorScheme.primaryContainer)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.CreditCard,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = "افزودن شخص و کارت جدید",
+                            modifier = Modifier.align(Alignment.Center),
+                            textAlign = TextAlign.Center,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                    }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.align(Alignment.CenterStart).size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "بازگشت",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
                 }
             }
@@ -200,6 +196,8 @@ fun AddPersonAndCardDialog(
                 item {
                     Text(
                         text = "نوع مخاطب:",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -249,9 +247,9 @@ fun AddPersonAndCardDialog(
                     OutlinedTextField(
                         value = personNotes,
                         onValueChange = { personNotes = it },
-                        label = { Text("یادداشت مخاطب (اختیاری)") },
-                        placeholder = { Text("مثلاً دوست، همکار شرکت، فروشنده...") },
-                        leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null, tint = Color(0xFF164D98)) },
+                        label = { Text("یادداشت مخاطب (اختیاری)", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        placeholder = { Text("مثلاً دوست، همکار شرکت، فروشنده...", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
                         colors = navyFieldColors,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().testTag("add_person_notes_input"),
@@ -266,7 +264,14 @@ fun AddPersonAndCardDialog(
                             value = selectedBank.name,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("انتخاب بانک") },
+                            label = {
+                                Text(
+                                    "انتخاب بانک",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center
+                                )
+                            },
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
                             leadingIcon = {
                                 Box(modifier = Modifier.padding(start = 8.dp)) {
                                     RectangularBankLogo(bankTypeKey = selectedBank.typeKey)
@@ -333,12 +338,15 @@ fun AddPersonAndCardDialog(
                                 }
                             }
                         },
-                        label = { Text("شماره ۱۶ رقمی کارت *") },
-                        placeholder = { Text("۶۱۰۴ ۳۳۷۸ ۹۰۱۲ ۳۴۵۶") },
-                        leadingIcon = { Icon(Icons.Default.CreditCard, contentDescription = null, tint = Color(0xFF164D98)) },
+                        label = { Text("شماره ۱۶ رقمی کارت *", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        placeholder = { Text("۶۱۰۴ ۳۳۷۸ ۹۰۱۲ ۳۴۵۶", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
                         colors = navyFieldColors,
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            textAlign = TextAlign.Center,
+                            textDirection = TextDirection.Ltr
+                        ),
                         isError = isCardInvalid,
                         supportingText = {
                             if (isCardInvalid) {
@@ -359,12 +367,15 @@ fun AddPersonAndCardDialog(
                     OutlinedTextField(
                         value = accountNumber,
                         onValueChange = { accountNumber = IranianBankHelper.normalizeDigits(it) },
-                        label = { Text("شماره حساب (اختیاری)") },
-                        placeholder = { Text("۱۲۳۴۵۶۷۸۹") },
-                        leadingIcon = { Icon(Icons.Default.AccountBalance, contentDescription = null, tint = Color(0xFF164D98)) },
+                        label = { Text("شماره حساب (اختیاری)", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        placeholder = { Text("۱۲۳۴۵۶۷۸۹", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
                         colors = navyFieldColors,
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            textAlign = TextAlign.Center,
+                            textDirection = TextDirection.Ltr
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -372,36 +383,44 @@ fun AddPersonAndCardDialog(
 
                 // 6. IBAN
                 item {
-                    OutlinedTextField(
-                        value = iban,
-                        onValueChange = { input ->
-                            val clean = IranianBankHelper.normalizeIban(input).take(26)
-                            iban = clean
-                        },
-                        label = { Text("شماره شبا (IBAN) (اختیاری)") },
-                        placeholder = { Text("IR120170000000123456789001") },
-                        leadingIcon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = Color(0xFF164D98)) },
-                        colors = navyFieldColors,
-                        shape = RoundedCornerShape(14.dp),
-                        isError = isIbanInvalid,
-                        supportingText = {
-                            if (isIbanInvalid) {
-                                Text("شماره شبا معتبر نیست", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                            } else if (isIbanTyped && cleanIban.length < 26) {
-                                Text("${cleanIban.length} از ۲۶ نویسه وارد شده", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        OutlinedTextField(
+                            value = ibanDigits,
+                            onValueChange = { input ->
+                                ibanDigits = IranianBankHelper.normalizeDigits(input).take(24)
+                            },
+                            label = {
+                                Text("شماره شبا (اختیاری)", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                            },
+                            prefix = { Text("IR") },
+                            placeholder = { Text("120170000000123456789001", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                            colors = navyFieldColors,
+                            shape = RoundedCornerShape(14.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                textAlign = TextAlign.Center,
+                                textDirection = TextDirection.Ltr
+                            ),
+                            isError = isIbanInvalid,
+                            supportingText = {
+                                if (isIbanInvalid) {
+                                    Text("شماره شبا معتبر نیست", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                } else if (isIbanTyped && cleanIban.length < 26) {
+                                    Text("${cleanIban.length} از ۲۶ نویسه وارد شده", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = cardNotes,
                         onValueChange = { cardNotes = it },
-                        label = { Text("یادداشت کارت (اختیاری)") },
-                        placeholder = { Text("مثلاً حساب حقوق، پس‌انداز، کارت خرید...") },
-                        leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null, tint = Color(0xFF164D98)) },
+                        label = { Text("یادداشت کارت (اختیاری)", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        placeholder = { Text("مثلاً حساب حقوق، پس‌انداز، کارت خرید...", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
                         colors = navyFieldColors,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().testTag("add_card_notes_input"),
@@ -413,6 +432,8 @@ fun AddPersonAndCardDialog(
                 item {
                     Text(
                         text = "نوع کارت:",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -424,78 +445,81 @@ fun AddPersonAndCardDialog(
                     ) {
                         // Customer Card Choice
                         val isCustomer = cardKind == "customer"
+                        val selectedCardColor = MaterialTheme.colorScheme.primary
+                        val unselectedCardColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (isCustomer) Color(0xFF0F3875).copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isCustomer) selectedCardColor.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                             border = BorderStroke(
-                                width = if (isCustomer) 2.dp else 1.dp,
-                                color = if (isCustomer) Color(0xFF164D98) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                width = if (isCustomer) 1.5.dp else 1.dp,
+                                color = if (isCustomer) selectedCardColor else unselectedCardColor
                             ),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(88.dp)
                                 .clickable {
                                     cardKind = "customer"
                                 }
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.People,
-                                    contentDescription = null,
-                                    tint = if (isCustomer) Color(0xFF164D98) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.People,
+                                        contentDescription = null,
+                                        tint = if (isCustomer) selectedCardColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "کارت مخاطب",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isCustomer) Color(0xFF164D98) else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "اشتراک سریع",
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isCustomer) selectedCardColor else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
+                                Text("برای کارت دیگران", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
 
                         // Personal Card Choice
                         val isPersonal = cardKind == "personal"
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (isPersonal) Color(0xFF07815D).copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isPersonal) selectedCardColor.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                             border = BorderStroke(
-                                width = if (isPersonal) 2.dp else 1.dp,
-                                color = if (isPersonal) Color(0xFF07815D) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                width = if (isPersonal) 1.5.dp else 1.dp,
+                                color = if (isPersonal) selectedCardColor else unselectedCardColor
                             ),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(88.dp)
                                 .clickable { cardKind = "personal" }
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = null,
-                                    tint = if (isPersonal) Color(0xFF07815D) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = null,
+                                        tint = if (isPersonal) selectedCardColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "کارت شخصی",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isPersonal) Color(0xFF07815D) else MaterialTheme.colorScheme.onSurface
+                                        color = if (isPersonal) selectedCardColor else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
+                                Text("برای کارت‌های خودت", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -604,4 +628,3 @@ fun AddPersonAndCardDialog(
         }
     }
 }
-

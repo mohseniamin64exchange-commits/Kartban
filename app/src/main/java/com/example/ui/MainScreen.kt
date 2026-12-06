@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,6 +47,10 @@ fun MainScreen(viewModel: KartYarViewModel) {
 
     var showAddDialog by remember { mutableStateOf(false) }
     var addDialogInitialPersonName by remember { mutableStateOf("") }
+
+    BackHandler(enabled = currentScreen !is AppScreen.Home && !showAddDialog) {
+        viewModel.navigateToHome()
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -143,4 +148,3 @@ fun MainScreen(viewModel: KartYarViewModel) {
         }
     }
 }
-

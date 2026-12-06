@@ -1,8 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/bank_card_icon_1788685150210"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A single floating card; transparent outside the card silhouette. -->
+    <path
+        android:fillColor="#0B1D42"
+        android:strokeColor="#4B73B4"
+        android:strokeWidth="1.5"
+        android:pathData="M25,25h58a8,8 0,0 1,8 8v42a8,8 0,0 1,-8 8h-58a8,8 0,0 1,-8 -8v-42a8,8 0,0 1,8 -8z" />
+    <!-- Gold chip -->
+    <path
+        android:fillColor="#F7C84A"
+        android:pathData="M27,37h16a4,4 0,0 1,4 4v17a4,4 0,0 1,-4 4h-16a4,4 0,0 1,-4 -4v-17a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#9B6B13" android:pathData="M31,37h2v25h-2zM38,37h2v25h-2zM23,45h24v2h-24zM23,53h24v2h-24z" />
+    <!-- Gold star -->
+    <path
+        android:fillColor="#FFD45A"
+        android:pathData="M74,32l3.6,7.3 8.1,1.2 -5.9,5.7 1.4,8.1 -7.2,-3.8 -7.2,3.8 1.4,-8.1 -5.9,-5.7 8.1,-1.2z" />
+    <!-- Gold sweep across the lower edge of the card -->
+    <path
+        android:fillColor="#E6B632"
+        android:pathData="M18,70c18,8 40,9 70,-3v7c-26,13 -50,12 -70,4z" />
+    <path
+        android:fillColor="#FFD45A"
+        android:pathData="M18,77c24,8 47,7 72,-5v3c-24,12 -48,14 -72,5z" />
+</vector>

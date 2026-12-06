@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,7 +30,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LightMode
@@ -71,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -83,6 +85,8 @@ import com.example.data.PersonWithCards
 import com.example.ui.KartYarViewModel
 import com.example.ui.components.AvatarView
 import com.example.ui.components.RectangularBankLogo
+import com.example.ui.theme.LightHeaderBorder
+import com.example.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun HomeScreen(
@@ -93,7 +97,7 @@ fun HomeScreen(
     val userSettings by viewModel.userSettings.collectAsState()
     val personsWithCards by viewModel.personsWithCards.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val isDarkMode = LocalIsDarkTheme.current
     val totalPersons by viewModel.totalPersonCount.collectAsState()
     val totalCards by viewModel.totalCardCount.collectAsState()
     val sortOption by viewModel.sortOption.collectAsState()
@@ -152,6 +156,7 @@ fun HomeScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButtonPosition = androidx.compose.material3.FabPosition.Start,
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -160,14 +165,16 @@ fun HomeScreen(
                 text = { Text("افزودن شخص یا کارت", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
+                    .navigationBarsPadding()
                     .padding(bottom = 12.dp)
                     .testTag("add_person_card_fab")
             )
         }
     ) { innerPadding ->
-        val headerTextColor = if (isDarkMode) Color.White else MaterialTheme.colorScheme.onSurface
-        val headerSecondaryColor = if (isDarkMode) Color(0xFFC3CEE1) else MaterialTheme.colorScheme.onSurfaceVariant
-        val headerIconColor = if (isDarkMode) Color.White else MaterialTheme.colorScheme.onSurface
+        val headerTextColor = Color.White
+        val headerSecondaryColor = if (isDarkMode) Color(0xFFC3CEE1) else Color(0xFFD9E6FF)
+        val headerIconColor = Color.White
+        val lightHeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
         Column(
             modifier = Modifier
@@ -179,12 +186,21 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (isDarkMode) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .shadow(elevation = 4.dp, shape = lightHeaderShape)
+                                .clip(lightHeaderShape)
+                        }
+                    )
                     .background(
                         brush = Brush.verticalGradient(
                             colors = if (isDarkMode) {
-                                listOf(Color(0xFF071C45), Color(0xFF020C24))
+                                listOf(Color(0xFF123E82), Color(0xFF0A285A))
                             } else {
-                                listOf(Color(0xFFFFFFFF), Color(0xFFF0F2F5))
+                                listOf(Color(0xFF245BB5), Color(0xFF123A7A))
                             }
                         )
                     )
@@ -315,22 +331,12 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Center: Title & Brand Icon
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.CreditCard,
-                                    contentDescription = null,
-                                    tint = if (isDarkMode) Color(0xFF9DC6FF) else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "کارت‌یار",
-                                    color = headerTextColor,
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            Text(
+                                text = "کارت‌یار",
+                                color = headerTextColor,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold
+                            )
 
                             // Left Side (CenterEnd in RTL): QR Scan Button + Theme Toggle Button
                             Row(modifier = Modifier.align(Alignment.CenterEnd)) {
@@ -345,7 +351,7 @@ fun HomeScreen(
                                     )
                                 }
                                 IconButton(
-                                    onClick = { viewModel.toggleDarkMode() },
+                                    onClick = { viewModel.toggleDarkMode(isDarkMode) },
                                     modifier = Modifier.testTag("dark_mode_toggle")
                                 ) {
                                     Icon(
@@ -378,10 +384,10 @@ fun HomeScreen(
                         } else null,
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant,
+                            focusedContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.12f) else Color.White,
+                            unfocusedContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.92f),
                             focusedBorderColor = if (isDarkMode) Color(0xFFA9C9FF) else MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = if (isDarkMode) Color.White.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outline,
+                            unfocusedBorderColor = if (isDarkMode) Color.White.copy(alpha = 0.3f) else Color(0xFFC2D4F0),
                             focusedTextColor = headerTextColor,
                             unfocusedTextColor = headerTextColor
                         ),
@@ -412,8 +418,9 @@ fun HomeScreen(
                                     color = if (isSelected) {
                                         if (isDarkMode) Color.White else MaterialTheme.colorScheme.primary
                                     } else {
-                                        if (isDarkMode) Color.White.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant
+                                        if (isDarkMode) Color.White.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.9f)
                                     },
+                                    border = if (!isSelected && !isDarkMode) BorderStroke(1.dp, Color(0xFFC2D4F0)) else null,
                                     modifier = Modifier.testTag("filter_tab_${filter.name}")
                                 ) {
                                     Text(
@@ -421,10 +428,10 @@ fun HomeScreen(
                                         color = if (isSelected) {
                                             if (isDarkMode) Color(0xFF0A347A) else MaterialTheme.colorScheme.onPrimary
                                         } else {
-                                            if (isDarkMode) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                            if (isDarkMode) Color.White else Color(0xFF1E3A5F)
                                         },
                                         fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
                                 }
@@ -437,7 +444,8 @@ fun HomeScreen(
                             Surface(
                                 onClick = { sortMenuExpanded = true },
                                 shape = RoundedCornerShape(20.dp),
-                                color = if (isDarkMode) Color.White.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
+                                color = if (isDarkMode) Color.White.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.9f),
+                                border = if (isDarkMode) null else BorderStroke(1.dp, Color(0xFFC2D4F0)),
                                 modifier = Modifier.testTag("sort_menu_button")
                             ) {
                                 Row(
@@ -499,8 +507,9 @@ fun HomeScreen(
                     // Stats Banner (Total Contacts & Total Cards)
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isDarkMode) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                        border = if (isDarkMode) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        color = if (isDarkMode) Color.White.copy(alpha = 0.12f) else Color.White,
+                        border = if (isDarkMode) null else BorderStroke(1.dp, LightHeaderBorder),
+                        shadowElevation = if (isDarkMode) 0.dp else 2.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -601,6 +610,7 @@ fun HomeScreen(
                         PersonRowItem(
                             item = item,
                             isSelected = isSelected,
+                            isDarkMode = isDarkMode,
                             isSelectionMode = selectedPersonIds.isNotEmpty(),
                             showNotes = userSettings.showNotesInList,
                             onClick = {
@@ -618,7 +628,7 @@ fun HomeScreen(
                         )
                     }
                     item {
-                        Spacer(modifier = Modifier.height(80.dp))
+                        Spacer(modifier = Modifier.height(80.dp).navigationBarsPadding())
                     }
                 }
             }
@@ -631,6 +641,7 @@ fun HomeScreen(
 fun PersonRowItem(
     item: PersonWithCards,
     isSelected: Boolean = false,
+    isDarkMode: Boolean = false,
     isSelectionMode: Boolean = false,
     showNotes: Boolean = true,
     onClick: () -> Unit,
@@ -651,8 +662,12 @@ fun PersonRowItem(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             else MaterialTheme.colorScheme.surface
         ),
-        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = when {
+            isSelected -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            !isDarkMode -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            else -> null
+        },
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDarkMode) 2.dp else 1.dp)
     ) {
         Row(
             modifier = Modifier
