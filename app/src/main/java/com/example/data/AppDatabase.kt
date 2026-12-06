@@ -6,8 +6,9 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
-@Database(entities = [PersonEntity::class, BankCardEntity::class], version = 5, exportSchema = false)
+@Database(entities = [PersonEntity::class, BankCardEntity::class], version = 6, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun kartYarDao(): KartYarDao
 
@@ -36,18 +37,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("PRAGMA secure_delete = ON")
+                db.execSQL("UPDATE bank_cards SET cvv2 = '', expiryDate = ''")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "kartyar_database"
-                )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                    .build()
-                INSTANCE = instance
-                instance
+                INSTANCE ?: openProtectedDatabase(context.applicationContext).also { INSTANCE = it }
             }
+        }
+
+        private fun openProtectedDatabase(context: Context): AppDatabase {
+            val password = DatabaseProtection.prepare(context)
+            val database = Room.databaseBuilder(context, AppDatabase::class.java, DatabaseProtection.DATABASE_NAME)
+                .openHelperFactory(SupportOpenHelperFactory(password))
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .build()
+            if (context.getDatabasePath(DatabaseProtection.LEGACY_NAME).exists()) {
+                // Commit and validate the Room upgrade before removing the old plaintext files.
+                try {
+                    database.openHelper.writableDatabase.query("PRAGMA quick_check").use {
+                        check(it.moveToFirst() && it.getString(0) == "ok")
+                    }
+                    check(context.deleteDatabase(DatabaseProtection.LEGACY_NAME))
+                } catch (e: Exception) {
+                    database.close()
+                    throw e
+                }
+            }
+            return database
         }
     }
 }
+

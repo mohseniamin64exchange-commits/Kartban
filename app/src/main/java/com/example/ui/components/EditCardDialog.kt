@@ -136,8 +136,6 @@ fun EditCardDialog(
     var iban by remember { mutableStateOf(if (card.iban.isNotBlank()) card.iban else "IR") }
     var cardKind by remember { mutableStateOf(card.cardKind) } // customer or personal
 
-    var cvv2 by remember { mutableStateOf(card.cvv2) }
-    var expiryDate by remember { mutableStateOf(card.expiryDate) }
     var cardNotes by remember { mutableStateOf(card.notes) }
     var isDefault by remember { mutableStateOf(card.isDefault) }
 
@@ -668,54 +666,6 @@ fun EditCardDialog(
                 }
             }
 
-            // Sensitive Fields (Only for Personal Cards)
-            AnimatedVisibility(visible = cardKind == "personal") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFFFEF2F2), RoundedCornerShape(12.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFDC2626), modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "اطلاعات حساس (فقط برای کارت‌های شخصی مجاز است)",
-                            color = Color(0xFFDC2626),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = cvv2,
-                            onValueChange = { cvv2 = IranianBankHelper.normalizeCardNumber(it).take(4) },
-                            label = { Text("CVV2") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f).testTag("edit_cvv2_input"),
-                            shape = RoundedCornerShape(10.dp),
-                            singleLine = true
-                        )
-
-                        OutlinedTextField(
-                            value = expiryDate,
-                            onValueChange = { expiryDate = it.take(5) },
-                            label = { Text("انقضا (ماه/سال)") },
-                            placeholder = { Text("04/08") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f).testTag("edit_expiry_input"),
-                            shape = RoundedCornerShape(10.dp),
-                            singleLine = true
-                        )
-                    }
-                }
-            }
-
             // Default Card Checkbox
             Row(
                 modifier = Modifier
@@ -804,8 +754,6 @@ fun EditCardDialog(
                                     accountNumber = IranianBankHelper.normalizeDigits(accountNumber),
                                     iban = IranianBankHelper.normalizeIban(iban),
                                     cardKind = cardKind,
-                                    cvv2 = if (cardKind == "personal") cvv2 else "",
-                                    expiryDate = if (cardKind == "personal") expiryDate else "",
                                     cardColorStart = finalStartHex,
                                     cardColorEnd = finalEndHex,
                                     useCustomAppearance = useCustomAppearance,
@@ -968,3 +916,4 @@ fun LiveCardPreview(
         }
     }
 }
+

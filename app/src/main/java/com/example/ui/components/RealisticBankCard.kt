@@ -437,20 +437,6 @@ fun RealisticBankCard(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (card.cardKind == "personal" && (card.cvv2.isNotBlank() || card.expiryDate.isNotBlank())) {
-                            Text(
-                                text = listOfNotNull(
-                                    if (card.cvv2.isNotBlank()) "CVV2: ${card.cvv2}" else null,
-                                    if (card.expiryDate.isNotBlank()) "انقضا: ${card.expiryDate}" else null
-                                ).joinToString("  |  "),
-                                color = Color.White.copy(alpha = 0.9f),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-
                         // Shetab Emblem Badge (عضو شتاب)
                         Surface(
                             color = Color.White.copy(alpha = 0.25f),
@@ -470,3 +456,4 @@ fun RealisticBankCard(
         }
     }
 }
+

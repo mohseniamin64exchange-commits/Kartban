@@ -25,6 +25,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.example.data.BackupEncryption
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +55,8 @@ fun BackupRestoreDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    var password by remember { mutableStateOf("") }
+    var filePassword by remember { mutableStateOf("") }
 
     var pendingPayload by remember { mutableStateOf<BackupPayload?>(null) }
     var pendingPersonCount by remember { mutableStateOf(0) }
@@ -60,10 +65,12 @@ fun BackupRestoreDialog(
 
     // Backup Create Document launcher
     val createDocLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri: Uri? ->
+        val selectedPassword = filePassword
+        filePassword = ""
         if (uri != null) {
-            viewModel.exportBackupToUri(context, uri) { success, msg ->
+            viewModel.exportBackupToUri(context, uri, selectedPassword) { success, msg ->
                 if (!success) {
                     errorMessage = msg
                 }
@@ -75,8 +82,10 @@ fun BackupRestoreDialog(
     val openDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
+        val selectedPassword = filePassword
+        filePassword = ""
         if (uri != null) {
-            viewModel.parseBackupFromUri(context, uri) { result ->
+            viewModel.parseBackupFromUri(context, uri, selectedPassword) { result ->
                 when (result) {
                     is BackupParseResult.Success -> {
                         pendingPayload = result.payload
@@ -205,12 +214,24 @@ fun BackupRestoreDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("گذرواژهٔ فایل پشتیبان") },
+                    supportingText = { Text("برای ساخت فایل حداقل ۱۲ نویسه وارد کنید. برای بازیابی همان گذرواژه لازم است.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 // Export Backup Option
                 Button(
                     onClick = {
                         val fileName = "kartban_backup_${System.currentTimeMillis() / 1000}.kartban"
+                        filePassword = password
                         createDocLauncher.launch(fileName)
                     },
+                    enabled = password.length >= BackupEncryption.MIN_PASSWORD_LENGTH,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -225,6 +246,7 @@ fun BackupRestoreDialog(
                 // Import Restore Option
                 OutlinedButton(
                     onClick = {
+                        filePassword = password
                         openDocLauncher.launch(arrayOf("*/*", "application/json", "application/octet-stream"))
                     },
                     shape = RoundedCornerShape(12.dp),
@@ -241,3 +263,4 @@ fun BackupRestoreDialog(
         }
     }
 }
+

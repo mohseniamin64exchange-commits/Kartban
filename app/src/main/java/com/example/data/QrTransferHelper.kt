@@ -24,8 +24,6 @@ data class QrCardData(
     val accountNumber: String = "",
     val iban: String = "",
     val cardKind: String = "customer",
-    val cvv2: String = "",
-    val expiryDate: String = "",
     val cardColorStart: String = "",
     val cardColorEnd: String = "",
     val useCustomAppearance: Boolean = false,
@@ -130,8 +128,6 @@ object QrTransferHelper {
             cObj.put("accountNumber", card.accountNumber)
             cObj.put("iban", card.iban)
             cObj.put("cardKind", card.cardKind)
-            cObj.put("cvv2", card.cvv2)
-            cObj.put("expiryDate", card.expiryDate)
             cObj.put("cardColorStart", card.cardColorStart)
             cObj.put("cardColorEnd", card.cardColorEnd)
             cObj.put("useCustomAppearance", card.useCustomAppearance)
@@ -197,8 +193,6 @@ object QrTransferHelper {
                     accountNumber = cObj.optString("accountNumber", ""),
                     iban = IranianBankHelper.normalizeIban(cObj.optString("iban", "")),
                     cardKind = cObj.optString("cardKind", "customer"),
-                    cvv2 = cObj.optString("cvv2", ""),
-                    expiryDate = cObj.optString("expiryDate", ""),
                     cardColorStart = cObj.optString("cardColorStart", ""),
                     cardColorEnd = cObj.optString("cardColorEnd", ""),
                     useCustomAppearance = cObj.optBoolean("useCustomAppearance", false),
@@ -295,8 +289,6 @@ object QrTransferHelper {
                     accountNumber = card.accountNumber,
                     iban = card.iban,
                     cardKind = card.cardKind,
-                    cvv2 = if (card.cardKind == "personal") card.cvv2 else "",
-                    expiryDate = if (card.cardKind == "personal") card.expiryDate else "",
                     cardColorStart = card.cardColorStart,
                     cardColorEnd = card.cardColorEnd,
                     useCustomAppearance = card.useCustomAppearance,
@@ -320,3 +312,4 @@ object QrTransferHelper {
         }
     }
 }
+

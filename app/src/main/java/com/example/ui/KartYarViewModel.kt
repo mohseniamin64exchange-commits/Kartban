@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppDatabase
+import com.example.data.BackupEncryption
 import com.example.data.BackupHelper
 import com.example.data.BackupParseResult
 import com.example.data.BackupPayload
@@ -32,6 +33,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 sealed class UiToastEvent {
@@ -95,14 +99,11 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
                     sortOption.value = settings.defaultSortOption
                     groupFilter.value = settings.defaultGroupFilter
                 }
-            }
-        }
-
-        // Seed sample data if database is empty
-        viewModelScope.launch {
-            val count = repository.totalPersonCount.first()
-            if (count == 0) {
-                seedSampleData()
+                when (settings.appTheme) {
+                    AppTheme.DARK -> isDarkMode.value = true
+                    AppTheme.LIGHT -> isDarkMode.value = false
+                    AppTheme.SYSTEM -> {}
+                }
             }
         }
     }
@@ -139,9 +140,14 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
         searchQuery.value = query
     }
 
-    fun toggleDarkMode() {
-        isDarkMode.value = !isDarkMode.value
-        showToast(if (isDarkMode.value) "حالت تاریک فعال شد" else "حالت روشن فعال شد")
+    fun toggleDarkMode(currentlyDark: Boolean = isDarkMode.value) {
+        val newDark = !currentlyDark
+        isDarkMode.value = newDark
+        val targetTheme = if (newDark) AppTheme.DARK else AppTheme.LIGHT
+        viewModelScope.launch {
+            settingsRepository.setAppTheme(targetTheme)
+        }
+        showToast(if (newDark) "حالت تاریک فعال شد" else "حالت روشن فعال شد")
     }
 
     fun selectPerson(personId: Int?) {
@@ -168,6 +174,11 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun updateAppTheme(theme: AppTheme) {
+        when (theme) {
+            AppTheme.DARK -> isDarkMode.value = true
+            AppTheme.LIGHT -> isDarkMode.value = false
+            AppTheme.SYSTEM -> {}
+        }
         viewModelScope.launch {
             settingsRepository.setAppTheme(theme)
         }
@@ -216,8 +227,6 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
         accountNumber: String,
         iban: String,
         cardKind: String,
-        cvv2: String,
-        expiryDate: String,
         cardNotes: String = "",
         isDefault: Boolean = false
     ) {
@@ -266,9 +275,6 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
                 repository.clearDefaultCardsForPerson(personId)
             }
 
-            // Lock CVV2 and Expiry for customer cards
-            val finalCvv2 = if (cardKind == "personal") cvv2 else ""
-            val finalExpiry = if (cardKind == "personal") expiryDate else ""
 
             val card = BankCardEntity(
                 personId = personId,
@@ -278,8 +284,6 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
                 accountNumber = IranianBankHelper.normalizeDigits(accountNumber),
                 iban = IranianBankHelper.normalizeIban(iban),
                 cardKind = cardKind,
-                cvv2 = finalCvv2,
-                expiryDate = finalExpiry,
                 isDefault = isDefault,
                 notes = cardNotes.trim()
             )
@@ -297,8 +301,6 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
         accountNumber: String,
         iban: String,
         cardKind: String,
-        cvv2: String,
-        expiryDate: String,
         cardNotes: String = "",
         isDefault: Boolean = false
     ) {
@@ -328,8 +330,6 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
                 repository.clearDefaultCardsForPerson(personId)
             }
 
-            val finalCvv2 = if (cardKind == "personal") cvv2 else ""
-            val finalExpiry = if (cardKind == "personal") expiryDate else ""
 
             val card = BankCardEntity(
                 personId = personId,
@@ -339,8 +339,6 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
                 accountNumber = IranianBankHelper.normalizeDigits(accountNumber),
                 iban = IranianBankHelper.normalizeIban(iban),
                 cardKind = cardKind,
-                cvv2 = finalCvv2,
-                expiryDate = finalExpiry,
                 isDefault = isDefault,
                 notes = cardNotes.trim()
             )
@@ -384,15 +382,11 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
                 repository.clearDefaultCardsForPerson(card.personId)
             }
 
-            val finalCvv2 = if (card.cardKind == "personal") card.cvv2 else ""
-            val finalExpiry = if (card.cardKind == "personal") card.expiryDate else ""
 
             val updated = card.copy(
                 cardNumber = normalizedCard,
                 accountNumber = IranianBankHelper.normalizeDigits(card.accountNumber),
                 iban = IranianBankHelper.normalizeIban(card.iban),
-                cvv2 = finalCvv2,
-                expiryDate = finalExpiry,
                 notes = card.notes.trim()
             )
 
@@ -527,42 +521,58 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Export Backup to Uri
     fun exportBackupToUri(
         context: Context,
         uri: android.net.Uri,
+        password: String,
         onResult: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
             try {
-                val list = personsWithCards.value
-                val jsonStr = BackupHelper.exportBackupJson(list)
-                context.contentResolver.openOutputStream(uri)?.use { output ->
-                    output.write(jsonStr.toByteArray(Charsets.UTF_8))
+                withContext(Dispatchers.IO) {
+                    val json = BackupHelper.exportBackupJson(repository.allPersonsWithCards.first())
+                    val data = BackupEncryption.encrypt(json, password)
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                        it.write(data)
+                    }
                 }
-                onResult(true, "پشتیبان‌گیری با موفقیت ذخیره شد")
-            } catch (e: Exception) {
-                onResult(false, "خطا در ذخیره فایل پشتیبان: ${e.localizedMessage}")
+                onResult(true, "پشتیبان رمزگذاری‌شده ذخیره شد")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onResult(false, "ذخیرهٔ فایل پشتیبان انجام نشد")
             }
         }
     }
 
-    // Parse Backup from Uri
     fun parseBackupFromUri(
         context: Context,
         uri: android.net.Uri,
+        password: String,
         onResult: (BackupParseResult) -> Unit
     ) {
         viewModelScope.launch {
-            try {
-                val jsonStr = context.contentResolver.openInputStream(uri)?.use { input ->
-                    input.bufferedReader(Charsets.UTF_8).readText()
-                } ?: ""
-                val res = BackupHelper.parseBackupJson(jsonStr)
-                onResult(res)
-            } catch (e: Exception) {
-                onResult(BackupParseResult.Error("خطا در خواندن فایل پشتیبان"))
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    val file = requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                        val buffer = ByteArray(8192)
+                        val bytes = java.io.ByteArrayOutputStream()
+                        var count = input.read(buffer)
+                        while (count != -1) {
+                            require(bytes.size() + count <= BackupEncryption.MAX_FILE_SIZE)
+                            bytes.write(buffer, 0, count)
+                            count = input.read(buffer)
+                        }
+                        bytes.toString("UTF-8")
+                    }
+                    BackupHelper.parseBackupJson(BackupEncryption.decode(file, password))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                BackupParseResult.Error("فایل پشتیبان یا گذرواژه قابل خواندن نیست")
             }
+            onResult(result)
         }
     }
 
@@ -615,7 +625,12 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
     fun copyToClipboard(label: String, text: String, toastMessage: String) {
         val clipboard = getApplication<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = ClipData.newPlainText(label, text)
-        clipboard.setPrimaryClip(clip)
+        if (text.isNotEmpty()) {
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            clipboard.setPrimaryClip(clip)
+        }
         showToast(toastMessage)
     }
 
@@ -627,127 +642,5 @@ class KartYarViewModel(application: Application) : AndroidViewModel(application)
         _toastEvent.value = null
     }
 
-    private suspend fun seedSampleData() {
-        // Seed initial sample data matching index.html & person-cards.html
-        val p1 = repository.insertPerson(PersonEntity(name = "علی رضایی", kind = "man", notes = "دوست صمیمی")).toInt()
-        repository.insertCard(
-            BankCardEntity(
-                personId = p1,
-                bankName = "بانک ملت",
-                bankType = "mellat",
-                cardNumber = "6104337890123456",
-                accountNumber = "123456789",
-                iban = "IR120170000000123456789001",
-                cardKind = "customer",
-                cardColorStart = "#80142A",
-                cardColorEnd = "#FF5B71",
-                isDefault = true,
-                notes = "حساب حقوق و کارت اصلی"
-            )
-        )
-        repository.insertCard(
-            BankCardEntity(
-                personId = p1,
-                bankName = "بانک ملی ایران",
-                bankType = "melli",
-                cardNumber = "6037997524689876",
-                accountNumber = "987654321",
-                iban = "IR170170000000987654321001",
-                cardKind = "customer",
-                cardColorStart = "#071B58",
-                cardColorEnd = "#1D70C8",
-                isDefault = false
-            )
-        )
-        repository.insertCard(
-            BankCardEntity(
-                personId = p1,
-                bankName = "بانک صادرات",
-                bankType = "saderat",
-                cardNumber = "5892101122331234",
-                accountNumber = "1122334455",
-                iban = "IR190170000000112233445501",
-                cardKind = "customer",
-                cardColorStart = "#045E7E",
-                cardColorEnd = "#19C3D9",
-                useCustomAppearance = true,
-                isDefault = false
-            )
-        )
-
-        val p2 = repository.insertPerson(PersonEntity(name = "مریم احمدی", kind = "woman")).toInt()
-        repository.insertCard(
-            BankCardEntity(
-                personId = p2,
-                bankName = "بانک ملت",
-                bankType = "mellat",
-                cardNumber = "6104331122334455",
-                accountNumber = "5544332211",
-                iban = "IR330170000000554433221101",
-                cardKind = "customer",
-                isDefault = true
-            )
-        )
-        repository.insertCard(
-            BankCardEntity(
-                personId = p2,
-                bankName = "بانک سامان",
-                bankType = "saman",
-                cardNumber = "6219861098765432",
-                accountNumber = "7788990011",
-                iban = "IR440170000000778899001101",
-                cardKind = "customer",
-                isDefault = false
-            )
-        )
-
-        val p3 = repository.insertPerson(PersonEntity(name = "فروشگاه آفتاب", kind = "store", notes = "خرید لوازم تحریر")).toInt()
-        repository.insertCard(
-            BankCardEntity(
-                personId = p3,
-                bankName = "بانک تجارت",
-                bankType = "tejarat",
-                cardNumber = "5859831020304050",
-                accountNumber = "302010",
-                iban = "IR550170000000302010000001",
-                cardKind = "customer",
-                isDefault = true
-            )
-        )
-
-        val p4 = repository.insertPerson(PersonEntity(name = "شرکت پارس‌گستر", kind = "company")).toInt()
-        repository.insertCard(
-            BankCardEntity(
-                personId = p4,
-                bankName = "بانک پاسارگاد",
-                bankType = "pasargad",
-                cardNumber = "5022291011121314",
-                accountNumber = "800900",
-                iban = "IR660170000000800900000001",
-                cardKind = "customer",
-                isDefault = true
-            )
-        )
-
-        val p5 = repository.insertPerson(PersonEntity(name = "کارت‌های شخصی من", kind = "man", notes = "کارت‌های شخصی خودم", isPinned = true)).toInt()
-        repository.insertCard(
-            BankCardEntity(
-                personId = p5,
-                bankName = "بلوبانک",
-                bankType = "blubank",
-                cardNumber = "6219861234567890",
-                accountNumber = "99887766",
-                iban = "IR770170000000998877660001",
-                cardKind = "personal",
-                cvv2 = "345",
-                expiryDate = "06/28",
-                cardColorStart = "#1D4ED8",
-                cardColorEnd = "#3B82F6",
-                useCustomAppearance = true,
-                isDefault = true,
-                isPinned = true,
-                notes = "کارت اصلی خرید اینترنتی"
-            )
-        )
-    }
 }
+

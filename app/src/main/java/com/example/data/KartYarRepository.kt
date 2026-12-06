@@ -25,11 +25,11 @@ class KartYarRepository(
 
     suspend fun insertPerson(person: PersonEntity): Long = dao.insertPerson(person)
 
-    suspend fun insertCard(card: BankCardEntity): Long = dao.insertCard(card)
+    suspend fun insertCard(card: BankCardEntity): Long = dao.insertCard(card.copy(cvv2 = "", expiryDate = ""))
 
     suspend fun updatePerson(person: PersonEntity) = dao.updatePerson(person)
 
-    suspend fun updateCard(card: BankCardEntity) = dao.updateCard(card)
+    suspend fun updateCard(card: BankCardEntity) = dao.updateCard(card.copy(cvv2 = "", expiryDate = ""))
 
     suspend fun deletePerson(person: PersonEntity) = dao.deletePerson(person)
 
@@ -78,3 +78,4 @@ class KartYarRepository(
         }
     }
 }
+

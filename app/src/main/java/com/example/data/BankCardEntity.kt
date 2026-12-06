@@ -27,8 +27,8 @@ data class BankCardEntity(
     val accountNumber: String = "",
     val iban: String = "",
     val cardKind: String = "customer", // "customer" or "personal"
-    val cvv2: String = "", // ONLY allowed for "personal", locked/empty for "customer"
-    val expiryDate: String = "", // ONLY allowed for "personal", locked/empty for "customer"
+    val cvv2: String = "", // Legacy schema column. Always empty.
+    val expiryDate: String = "", // Legacy schema column. Always empty.
     val cardColorStart: String = "#80142A",
     val cardColorEnd: String = "#FF5B71",
     val useCustomAppearance: Boolean = false,
@@ -38,3 +38,4 @@ data class BankCardEntity(
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
+

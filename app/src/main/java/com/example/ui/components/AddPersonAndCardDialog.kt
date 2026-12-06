@@ -86,8 +86,6 @@ fun AddPersonAndCardDialog(
         accountNumber: String,
         iban: String,
         cardKind: String,
-        cvv2: String,
-        expiryDate: String,
         cardNotes: String,
         isDefault: Boolean
     ) -> Unit
@@ -105,8 +103,6 @@ fun AddPersonAndCardDialog(
     var iban by remember { mutableStateOf("IR") }
     var cardKind by remember { mutableStateOf("customer") } // customer or personal
 
-    var cvv2 by remember { mutableStateOf("") }
-    var expiryDate by remember { mutableStateOf("") }
     var cardNotes by remember { mutableStateOf("") }
     var isDefault by remember { mutableStateOf(false) }
 
@@ -439,8 +435,6 @@ fun AddPersonAndCardDialog(
                                 .weight(1f)
                                 .clickable {
                                     cardKind = "customer"
-                                    cvv2 = ""
-                                    expiryDate = ""
                                 }
                         ) {
                             Row(
@@ -501,66 +495,13 @@ fun AddPersonAndCardDialog(
                                         fontWeight = FontWeight.Bold,
                                         color = if (isPersonal) Color(0xFF07815D) else MaterialTheme.colorScheme.onSurface
                                     )
-                                    Text(
-                                        text = "ذخیره CVV2",
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                 }
                             }
                         }
                     }
                 }
 
-                // 8. CVV2 & Expiry Date (Locked if customer card!)
                 item {
-                    val isPersonal = cardKind == "personal"
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = if (isPersonal) cvv2 else "",
-                            onValueChange = { if (isPersonal) cvv2 = it.filter { c -> c.isDigit() }.take(4) },
-                            enabled = isPersonal,
-                            label = { Text("CVV2") },
-                            placeholder = { Text(if (isPersonal) "۳ یا ۴ رقم" else "قفل شده 🔒") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Lock,
-                                    contentDescription = null,
-                                    tint = if (isPersonal) Color(0xFF07815D) else Color.Gray
-                                )
-                            },
-                            colors = navyFieldColors,
-                            shape = RoundedCornerShape(14.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
-                        )
-
-                        OutlinedTextField(
-                            value = if (isPersonal) expiryDate else "",
-                            onValueChange = { if (isPersonal) expiryDate = it.take(5) },
-                            enabled = isPersonal,
-                            label = { Text("تاریخ انقضا") },
-                            placeholder = { Text(if (isPersonal) "05/08" else "قفل شده 🔒") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Lock,
-                                    contentDescription = null,
-                                    tint = if (isPersonal) Color(0xFF07815D) else Color.Gray
-                                )
-                            },
-                            colors = navyFieldColors,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f),
-                            singleLine = true
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -594,35 +535,6 @@ fun AddPersonAndCardDialog(
                     }
                 }
 
-                // 9. Privacy Policy Notice
-                item {
-                    Surface(
-                        color = Color(0xFF164D98).copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color(0xFF164D98).copy(alpha = 0.2f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Shield,
-                                contentDescription = null,
-                                tint = Color(0xFF164D98),
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "اطلاعیه امنیت: CVV2 و تاریخ انقضا فقط برای کارت شخصی قابل ورود هستند و هرگز در ارسال پیامک یا تصویر قرار نمی‌گیرند.",
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
                 // 10. Submit & Cancel Buttons (Equal Size)
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -648,8 +560,6 @@ fun AddPersonAndCardDialog(
                                         accountNumber,
                                         iban,
                                         cardKind,
-                                        cvv2,
-                                        expiryDate,
                                         cardNotes,
                                         isDefault
                                     )
@@ -694,3 +604,4 @@ fun AddPersonAndCardDialog(
         }
     }
 }
+
