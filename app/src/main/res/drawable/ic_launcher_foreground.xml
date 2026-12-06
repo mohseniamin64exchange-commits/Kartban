@@ -4,6 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group android:scaleX="1.2" android:pivotX="54">
     <!-- A single floating card; transparent outside the card silhouette. -->
     <path
         android:fillColor="#0B1D42"
@@ -26,4 +27,5 @@
     <path
         android:fillColor="#FFD45A"
         android:pathData="M18,77c24,8 47,7 72,-5v3c-24,12 -48,14 -72,5z" />
+    </group>
 </vector>
